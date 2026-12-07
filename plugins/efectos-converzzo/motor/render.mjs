@@ -380,7 +380,8 @@ try {
   // GPU del navegador: en Mac y Windows usa la tarjeta gráfica (si no hay, Chrome cae solo al modo por software)
   const gl = process.env.EFECTOS_GL || (process.platform === "linux" ? null : "angle");
   const chromiumOptions = gl ? { gl } : {};
-  const navegador = await openBrowser("chrome", { chromiumOptions });
+  const chromeSistema = process.env.EFECTOS_CHROME || (process.platform === "linux" && fs.existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
+  const navegador = await openBrowser("chrome", { chromiumOptions, ...(chromeSistema ? { browserExecutable: chromeSistema } : {}) });
   const comun = { serveUrl, inputProps: plan, puppeteerInstance: navegador, chromiumOptions, logLevel: "error" };
   const composition = await selectComposition({ ...comun, id: "Editar" });
 
