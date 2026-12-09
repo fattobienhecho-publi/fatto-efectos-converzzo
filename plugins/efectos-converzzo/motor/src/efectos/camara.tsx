@@ -10,7 +10,7 @@ import { CapasObjeto, posObjeto } from "./objetos";
 
 export const EFECTOS_CAMARA = ["zoom-in", "zoom-suave", "zoom-out", "sacudida", "dolly-zoom", "reencuadre", "barrido", "zoom-transicion", "zoom-al-ritmo"];
 export const EFECTOS_IMAGEN = ["look", "color-auto", "color-pop", "fondo-borroso", "cambiar-fondo", "quitar-fondo"];
-export const NECESITAN_RECORTE = ["dolly-zoom", "color-pop", "fondo-borroso", "cambiar-fondo", "quitar-fondo"];
+export const NECESITAN_RECORTE = ["dolly-zoom", "color-pop", "fondo-borroso", "cambiar-fondo", "quitar-fondo", "imagen-detras"];
 
 // Entrada y salida suave de un efecto que dura todo un tramo (0 → 1 → 0).
 const presencia = (c: Capa, t: number, fade = 0.3) => {
@@ -188,7 +188,7 @@ export const Escena: React.FC<{ plan: Plan }> = ({ plan }) => {
   const borroso = plan.capas.find((c) => c.efecto === "fondo-borroso" && t >= c.desde && t <= c.hasta);
   const kPop = pop ? presencia(pop, t, 0.35) : 0;
   const kBlur = borroso ? presencia(borroso, t, 0.4) : 0;
-  const nuevoFondo = plan.capas.find((c) => c.efecto === "cambiar-fondo" && t >= c.desde && t <= c.hasta);
+  const nuevoFondo = plan.capas.find((c) => (c.efecto === "cambiar-fondo" || c.efecto === "imagen-detras") && t >= c.desde && t <= c.hasta);
   const kFondo = nuevoFondo ? presencia(nuevoFondo, t, 0.35) : 0;
   const auto = plan.capas.find((c) => c.efecto === "color-auto" && t >= c.desde && t <= c.hasta && c._ajuste);
   const aj = auto ? (auto._ajuste as { r: number; g: number; b: number; brillo: number; contraste: number }) : null;
@@ -212,7 +212,19 @@ export const Escena: React.FC<{ plan: Plan }> = ({ plan }) => {
   ) : null;
   const elVideo = <OffthreadVideo src={staticFile(plan.video)} style={{ position: "absolute", width: vw, height: vh, left: (W - vw) / 2 + dx, top: (H - vh) / 2 }} />;
   // fondo nuevo (cambiar-fondo): imagen, video o color detrás de la persona
-  const fondoNuevo = nuevoFondo && kFondo > 0 ? (
+  const fondoNuevo = nuevoFondo && kFondo > 0 && nuevoFondo.efecto === "imagen-detras" ? (
+    // imagen detrás: la mitad de arriba (o la altura que se pida) muestra la imagen; la mitad de abajo sigue siendo el video original; la persona va por delante
+    (() => {
+      const alt = H * clamp(num(nuevoFondo.altura, 0.5), 0.1, 1);
+      const dif = Math.max(1, alt * clamp(num(nuevoFondo.difuminado, 0.12), 0, 0.5));   // zona que se desvanece en el borde de abajo
+      const mascara = `linear-gradient(to bottom, #000 ${Math.max(0, alt - dif).toFixed(1)}px, transparent ${alt.toFixed(1)}px)`;
+      return (
+        <div style={{ position: "absolute", left: 0, top: 0, width: W, height: alt, overflow: "hidden", opacity: kFondo, maskImage: mascara, WebkitMaskImage: mascara }}>
+          <Img src={staticFile(String(nuevoFondo.imagen_archivo))} style={{ width: W, height: alt, objectFit: "cover" }} />
+        </div>
+      );
+    })()
+  ) : nuevoFondo && kFondo > 0 ? (
     <AbsoluteFill style={{ opacity: kFondo, background: typeof nuevoFondo.color === "string" ? nuevoFondo.color : "#111" }}>
       {typeof nuevoFondo.fondo_archivo === "string" ? (/\.(mp4|mov|webm|m4v)$/i.test(nuevoFondo.fondo_archivo)
         ? <OffthreadVideo src={staticFile(nuevoFondo.fondo_archivo)} muted style={{ width: W, height: H, objectFit: "cover", filter: nuevoFondo.desenfoque ? `blur(${num(nuevoFondo.desenfoque, 0)}px)` : undefined }} />

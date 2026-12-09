@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.10.0
+**Imagen**
+- `/imagen-detras`: pone una imagen en la mitad de arriba del cuadro y deja a la persona por delante, cruzando la línea; la mitad de abajo conserva el video original.
+
 ## 1.9.0
 **Movimiento y ritmo**
 - `/estabilizar`: quita el temblor de cámara en mano (flujo óptico + RANSAC, zoom mínimo sin bordes).
